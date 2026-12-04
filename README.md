@@ -312,5 +312,5 @@ Renseigner ici les deux membres du binôme et leurs comptes GitHub avant le rend
 
 **Déclaration d'usage des outils d'IA** : la structure du code, les scripts et la première
 version de la documentation ont été produits avec l'assistance d'un agent de codage (IA),
-puis relus, exécutés et validés par le binôme. Les mesures citées proviennent d'exécutions
-réelles sur la machine de développement. 
+puis relus, exécutés et validés par le binôme. 
+
