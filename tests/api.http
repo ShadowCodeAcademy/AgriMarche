@@ -1,0 +1,78 @@
+### Sante de l'API
+GET http://localhost:8080/actuator/health
+
+### Filtres disponibles (categories, regions)
+GET http://localhost:8080/api/meta/filters
+
+### Q1 - produits d'une categorie tries par prix
+GET http://localhost:8080/api/products?category=igname&sort=price_asc&size=5
+
+### F2 - recherche plein texte + fourchette de prix
+GET http://localhost:8080/api/products?q=oignon%20violet&minPrice=300&maxPrice=900
+
+### Q5 - produits en stock faible
+GET http://localhost:8080/api/products/low-stock?threshold=5
+
+### Q4 - top 10 de la semaine (Redis ZSET)
+GET http://localhost:8080/api/products/top-week?limit=10
+
+### F5 - prix du jour (cache Redis, 2e appel = cached true)
+GET http://localhost:8080/api/products/p-000001/daily-price
+
+### F3 - ajouter au panier
+POST http://localhost:8080/api/cart/items
+Content-Type: application/json
+X-Buyer-Id: demo-http
+
+{"productId": "p-000001", "quantity": 2}
+
+### F3 - lire le panier
+GET http://localhost:8080/api/cart
+X-Buyer-Id: demo-http
+
+### F4 - commander
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+X-Buyer-Id: demo-http
+
+{"buyerName": "Demo HTTP", "buyerCity": "Yaounde", "phone": "699000111", "provider": "MTN-MOMO"}
+
+### Q2 - commandes de l'acheteur
+GET http://localhost:8080/api/orders?id=demo-http
+
+### F6 - avis (necessite une commande contenant le produit)
+POST http://localhost:8080/api/products/p-000001/reviews
+Content-Type: application/json
+X-Buyer-Id: demo-http
+
+{"rating": 5, "comment": "Tres bon produit", "buyerName": "Demo HTTP"}
+
+### E6 - indicateurs
+GET http://localhost:8080/api/analytics/overview
+
+### E6 - revenus par producteur et par mois
+GET http://localhost:8080/api/analytics/revenue?limit=20
+
+### E6 - panier moyen par mois
+GET http://localhost:8080/api/analytics/baskets?months=12
+
+### E6 - conversion panier vers commande
+GET http://localhost:8080/api/analytics/conversion?days=7
+
+### E6 - produits jamais vendus
+GET http://localhost:8080/api/analytics/never-sold?sample=10
+
+### E5 - survente (lecture puis ecriture)
+POST http://localhost:8080/api/lab/concurrency?mode=naive&buyers=20
+
+### E5 - correction atomique
+POST http://localhost:8080/api/lab/concurrency?mode=safe&buyers=20
+
+### E5 - vraies commandes concurrentes
+POST http://localhost:8080/api/lab/orders?buyers=8
+
+### E8 - Q5 avant / apres index stock_1
+GET http://localhost:8080/api/lab/bench?target=stock
+
+### E8 - Q1 avant / apres index category_1_price_1
+GET http://localhost:8080/api/lab/bench?target=category

@@ -1,0 +1,42 @@
+{
+  "_id": "o-014523",
+  "buyerId": "b-00214",
+  "buyerName": "Ibrahim Moussa",
+  "buyerCity": "Yaoundé",
+  "items": [
+    {
+      "productId": "p-000042",
+      "name": "Igname de Ngaoundéré",
+      "producerId": "prod-00017",
+      "producerName": "Aminatou Tchamba",
+      "category": "igname",
+      "unit": "kg",
+      "quantity": 3,
+      "unitPrice": { "$numberDecimal": "450" },
+      "lineTotal": { "$numberDecimal": "1350" }
+    },
+    {
+      "productId": "p-002310",
+      "name": "Maïs jaune",
+      "producerId": "prod-00088",
+      "producerName": "Garba Issa",
+      "category": "mais",
+      "unit": "kg",
+      "quantity": 10,
+      "unitPrice": { "$numberDecimal": "260" },
+      "lineTotal": { "$numberDecimal": "2600" }
+    }
+  ],
+  "total": { "$numberDecimal": "5450" },
+  "shippingFee": { "$numberDecimal": "1500" },
+  "status": "PAID",
+  "payment": {
+    "provider": "MTN-MOMO",
+    "phone": "699112233",
+    "status": "SUCCESS",
+    "reference": "MM-7F3A91CD",
+    "amount": { "$numberDecimal": "5450" },
+    "paidAt": { "$date": "2026-11-30T17:02:11Z" }
+  },
+  "createdAt": { "$date": "2026-11-30T17:02:11Z" }
+}
