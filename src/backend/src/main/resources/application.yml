@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: agrimarche
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/agrimarche?replicaSet=rs0}
+      auto-index-creation: false
+      representation:
+        uuid: standard
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173}
+  transactions-enabled: ${MONGO_TRANSACTIONS_ENABLED:true}
+  cart-ttl: PT30M
+  daily-price-ttl: PT2H
+  low-stock-threshold: 15
+  seed:
+    enabled: false
+    random-seed: 42
+    producers: 2000
+    products: 10000
+    orders: 200000
+    reviews: 30000
+    buyers: 5000
+
+logging:
+  level:
+    cm.ngaoundere.ift533.agrimarche: INFO
+    org.springframework.data.mongodb: INFO

@@ -1,0 +1,27 @@
+{
+  "_id": "p-000042",
+  "producerId": "prod-00017",
+  "producerName": "Aminatou Tchamba",
+  "region": "Adamaoua",
+  "city": "Ngaoundéré",
+  "name": "Igname de Ngaoundéré",
+  "category": "igname",
+  "variety": "Igname de Ngaoundéré",
+  "unit": "kg",
+  "packaging": "sac 50 kg",
+  "photos": [],
+  "price": { "$numberDecimal": "450" },
+  "stock": 128,
+  "description": "Igname de Ngaoundéré récolté dans l'Adamaoua, trié et conditionné pour le transport vers Yaoundé et Douala.",
+  "attributes": {
+    "calibre": "gros",
+    "dureeConservation": "3 semaines"
+  },
+  "ratingAvg": 4.31,
+  "ratingCount": 13,
+  "ratingSum": 56,
+  "soldTotal": 214,
+  "active": true,
+  "createdAt": { "$date": "2026-09-14T08:12:00Z" },
+  "updatedAt": { "$date": "2026-11-28T16:40:00Z" }
+}
