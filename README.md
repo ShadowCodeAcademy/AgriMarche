@@ -301,7 +301,7 @@ Détail : [`tests/README.md`](tests/README.md).
 ## 14. Auteurs, licence, IA
 
 Projet de TP en binôme — IFT533, IUT de Ngaoundéré, année académique 2026-2027.
-Renseigner ici les deux membres du binôme et leurs comptes GitHub avant le rendu :
+
 
 
 **Licence MIT** (voir `LICENSE`). Dépôt public destiné aussi à servir de portfolio.
