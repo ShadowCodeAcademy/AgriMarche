@@ -1,0 +1,165 @@
+{
+  "title": "AgriMarché",
+  "subtitle": "Place de marché des produits vivriers de l'Adamaoua",
+  "meta": "IFT533 — Bases de données non structurées · IUT de Ngaoundéré · 2026-2027",
+  "slides": [
+    {
+      "layout": "cover",
+      "kicker": "Projet P01 · MongoDB + Redis",
+      "title": "AgriMarché",
+      "subtitle": "Vendre les récoltes de l'Adamaoua au juste prix, sans intermédiaire opaque",
+      "bullets": [
+        "MongoDB 8.0 — jeu de répliques 3 nœuds, transactions multi-documents",
+        "Redis 7.4 — paniers, cache, classements, compteurs",
+        "Java 21 / Spring Boot 3.3 · React 18 / TypeScript · Docker Compose"
+      ]
+    },
+    {
+      "title": "Le problème",
+      "kicker": "Contexte",
+      "bullets": [
+        "Le producteur de Tibati vend à un collecteur, qui revend à Yaoundé : la marge est opaque.",
+        "L'acheteur ne connaît ni l'origine, ni le stock réel, ni le prix payé au producteur.",
+        "Les récoltes invendues faute de débouché, faute d'information.",
+        "Contraintes : téléphone d'entrée de gamme, réseau intermittent, paiement Mobile Money."
+      ],
+      "stat": { "value": "200 000", "label": "commandes simulées sur 12 mois" }
+    },
+    {
+      "title": "Ce que nous livrons",
+      "kicker": "Périmètre",
+      "bullets": [
+        "F1 catalogue à attributs variables · F2 recherche plein texte et filtres",
+        "F3 panier Redis expirant à 30 min · F4 commande transactionnelle",
+        "F5 prix du jour en cache invalidé · F6 avis d'acheteurs vérifiés",
+        "12 requêtes métier, 20 routes REST, interface React en français",
+        "2 000 producteurs, 10 000 produits, 30 000 avis générés"
+      ],
+      "stat": { "value": "12", "label": "requêtes métier documentées" }
+    },
+    {
+      "title": "Modélisation guidée par les requêtes",
+      "kicker": "E2",
+      "bullets": [
+        "Q1 → dénormaliser producerName et region dans le produit : aucun $lookup à la lecture.",
+        "Q2 → imbriquer les lignes et le paiement dans la commande : un document, une lecture.",
+        "Q4 → classement hors base : ensemble trié Redis alimenté à la commande.",
+        "Q9 → compteur soldTotal maintenu à l'écriture, pas de parcours de 200 000 commandes.",
+        "Avis → collection séparée : un tableau imbriqué grossirait sans limite."
+      ]
+    },
+    {
+      "title": "Pourquoi MongoDB + Redis",
+      "kicker": "E1 — comparaison honnête",
+      "bullets": [
+        "MongoDB : schéma polymorphe, lecture par document, évolution sans migration.",
+        "Redis : TTL natif, ensembles triés, incréments atomiques.",
+        "Le relationnel ferait mieux : comptabilité, intégrité référentielle, rapports ad hoc.",
+        "MongoDB ferait moins bien : transactions multi-tables, analytique complexe.",
+        "Un choix argumenté et mesuré, pas un choix par défaut."
+      ]
+    },
+    {
+      "title": "Architecture et déploiement",
+      "kicker": "E3",
+      "bullets": [
+        "Trois nœuds MongoDB rs0, authentification par keyFile, primaire prioritaire.",
+        "Redis 7.4 avec AOF, mot de passe, politique allkeys-lru.",
+        "API Spring Boot stateless, front-end nginx, proxy /api same-origin.",
+        "Secrets dans .env non versionné ; .env.example versionné sans valeur.",
+        "Une machine neuve avec Git et Docker suffit."
+      ]
+    },
+    {
+      "title": "Panier et cache",
+      "kicker": "F3, F5, Q4",
+      "bullets": [
+        "Panier = hash cart:<acheteur>, TTL glissant de 30 minutes.",
+        "Redis ne stocke que des quantités : les produits sont rechargés depuis MongoDB.",
+        "Prix du jour en cache 2 h, invalidé à chaque modification de prix.",
+        "/daily-price renvoie cached:true au second appel : démontrable en direct.",
+        "ZSET bestsellers:week:* alimenté par ZINCRBY à chaque commande."
+      ]
+    },
+    {
+      "title": "Commander sans survente",
+      "kicker": "F4 — transaction multi-documents",
+      "bullets": [
+        "Lecture du panier, contrôle du stock, construction des lignes figées.",
+        "findAndModify({stock >= qté}, {$inc: {stock: -qté}}) pour chaque ligne.",
+        "Transaction autour de tout, writeConcern: majority.",
+        "Si une ligne échoue : abortTransaction, aucune commande partielle.",
+        "Puis : panier supprimé, classement mis à jour, compteur Redis incrémenté."
+      ]
+    },
+    {
+      "title": "Le dernier sac : 12 ventes pour 1",
+      "kicker": "E5 — concurrence",
+      "bullets": [
+        "Version naïve : find puis update, 20 clients simultanés.",
+        "Résultat mesuré : 12 ventes confirmées pour un seul sac (oversold: true).",
+        "Correction : findOneAndUpdate conditionnel, une seule opération atomique.",
+        "Résultat mesuré : 1 vente, 19 refus 409 STOCK_INSUFFISANT.",
+        "Bout en bout (paniers Redis + vraies commandes) : 1 seule commande confirmée."
+      ],
+      "stat": { "value": "12 → 1", "label": "ventes pour un sac unique" }
+    },
+    {
+      "title": "Panne et cohérence",
+      "kicker": "E4 — CAP et PACELC",
+      "bullets": [
+        "scripts/panne.sh : écritures continues, arrêt du primaire, mesure de l'élection.",
+        "w:1 → disponibilité immédiate, écritures confirmées potentiellement perdues (AP).",
+        "w:majority → cohérence renforcée, latence plus élevée (CP).",
+        "PACELC : même sans panne, readPreference arbitre latence et cohérence.",
+        "Résultats bruts dans data/generated/panne-resultats.jsonl."
+      ]
+    },
+    {
+      "title": "Traitements analytiques",
+      "kicker": "E6",
+      "bullets": [
+        "CA par producteur et par mois : $unwind, $group, $dateToString.",
+        "Panier moyen et lignes par commande : $avg sur $total et $size.",
+        "Conversion panier → commande : compteurs Redis journaliers.",
+        "Produits jamais vendus : compteur dénormalisé soldTotal.",
+        "Revenus par catégorie : $multiply puis $group."
+      ]
+    },
+    {
+      "title": "Ce que les index changent",
+      "kicker": "E8 — explain(executionStats)",
+      "bullets": [
+        "Q5 {stock < 15} : COLLSCAN + SORT, puis IXSCAN stock_1 + LIMIT.",
+        "Documents examinés : 10 000 → 50, soit 200 fois moins.",
+        "Q1 catégorie + tri prix : index category_1_price_1, même effet.",
+        "Index textuel français pour F2, index multikey items.producerId pour Q3.",
+        "Reproductible : /api/lab/bench, scripts/bench.sh."
+      ],
+      "stat": { "value": "×200", "label": "documents examinés en moins" }
+    },
+    {
+      "title": "Reproductibilité et tests",
+      "kicker": "E10, E12",
+      "bullets": [
+        "Quatre commandes : cp .env.example .env, init.sh, seed.sh, demo.sh.",
+        "Générateur à graine fixe : 200 000 commandes en 16 secondes.",
+        "11 tests JUnit/MockMvc exécutables sans Docker.",
+        "38 vérifications HTTP de bout en bout via tests/api.sh.",
+        "demo.sh rejoue requêtes et expériences pendant la soutenance."
+      ],
+      "stat": { "value": "4", "label": "commandes du clonage à la démo" }
+    },
+    {
+      "title": "Limites et perspectives",
+      "kicker": "Conclusion",
+      "bullets": [
+        "Paiement Mobile Money simulé ; authentification applicative à ajouter.",
+        "Expérience de panne à rejouer sur la machine de soutenance.",
+        "Redis unique, analytique recalculée à la demande.",
+        "Perspectives : change streams, vues matérialisées $merge, rate limiting, JWT.",
+        "MongoDB + Redis conviennent au commerce vivrier, avec des compromis assumés."
+      ]
+    }
+  ]
+}

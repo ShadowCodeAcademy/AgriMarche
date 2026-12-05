@@ -1,0 +1,152 @@
+name: agrimarche
+
+# AgriMarche - IFT533 P01
+# MongoDB latest en jeu de repliques 3 noeuds (authentification par keyFile),
+# Redis 7.4 (cache, paniers, classements), API Spring Boot, front-end React/nginx.
+# Les secrets viennent de .env (non versionne) ; voir .env.example.
+
+x-mongo-common: &mongo-common
+  image: mongo:latest
+  restart: unless-stopped
+  environment:
+    MONGO_INITDB_DATABASE: ${MONGO_DB:-agrimarche}
+  volumes:
+    - mongo-key:/etc/mongo:ro
+  depends_on:
+    mongo-keyfile:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping:1}).ok ? 0 : 1)"]
+    interval: 10s
+    timeout: 5s
+    retries: 12
+    start_period: 20s
+
+services:
+  # Genere une cle de securite inter-noeuds dans un volume partage (jamais versionnee).
+  mongo-keyfile:
+    image: mongo:latest
+    user: root
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -s /keyfile/mongo.key ]; then
+          head -c 756 /dev/urandom | base64 > /keyfile/mongo.key
+        fi
+        chmod 400 /keyfile/mongo.key
+        chown 999:999 /keyfile/mongo.key
+        echo "Cle de replique prete"
+    volumes:
+      - mongo-key:/keyfile
+    restart: "no"
+
+  mongo1:
+    <<: *mongo-common
+    hostname: mongo1
+    ports:
+      - "27017:27017"
+    command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/etc/mongo/mongo.key"]
+    volumes:
+      - mongo-key:/etc/mongo:ro
+      - mongo1-data:/data/db
+
+  mongo2:
+    <<: *mongo-common
+    hostname: mongo2
+    command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/etc/mongo/mongo.key"]
+    volumes:
+      - mongo-key:/etc/mongo:ro
+      - mongo2-data:/data/db
+
+  mongo3:
+    <<: *mongo-common
+    hostname: mongo3
+    command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/etc/mongo/mongo.key"]
+    volumes:
+      - mongo-key:/etc/mongo:ro
+      - mongo3-data:/data/db
+
+  redis:
+    image: redis:latest
+    restart: unless-stopped
+    command:
+      [
+        "redis-server",
+        "--requirepass", "${REDIS_PASSWORD}",
+        "--appendonly", "yes",
+        "--maxmemory", "512mb",
+        "--maxmemory-policy", "allkeys-lru"
+      ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  backend:
+    build:
+      context: ./src/backend
+    restart: unless-stopped
+    depends_on:
+      mongo1:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://${APP_MONGO_USER}:${APP_MONGO_PASSWORD}@mongo1:27017,mongo2:27017,mongo3:27017/${MONGO_DB:-agrimarche}?replicaSet=rs0&authSource=admin&retryWrites=true&w=majority
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      MONGO_TRANSACTIONS_ENABLED: "true"
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./src/frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+  # Service one-shot de generation des donnees (profil "tools").
+  seed:
+    build:
+      context: ./src/backend
+    profiles: ["tools"]
+    depends_on:
+      mongo1:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://${APP_MONGO_USER}:${APP_MONGO_PASSWORD}@mongo1:27017,mongo2:27017,mongo3:27017/${MONGO_DB:-agrimarche}?replicaSet=rs0&authSource=admin&retryWrites=true&w=majority
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      APP_SEED_ENABLED: "true"
+      APP_SEED_EXIT_AFTER: "true"
+      APP_SEED_RANDOM_SEED: ${SEED_RANDOM_SEED:-42}
+      APP_SEED_PRODUCERS: ${SEED_PRODUCERS:-2000}
+      APP_SEED_PRODUCTS: ${SEED_PRODUCTS:-10000}
+      APP_SEED_ORDERS: ${SEED_ORDERS:-200000}
+      APP_SEED_REVIEWS: ${SEED_REVIEWS:-30000}
+      APP_SEED_BUYERS: ${SEED_BUYERS:-5000}
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+
+volumes:
+  mongo-key:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:
+  redis-data:

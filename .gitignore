@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.local
+*.key
+
+# Java / Maven
+src/backend/target/
+*.class
+*.jar
+!src/backend/.mvn/wrapper/maven-wrapper.jar
+
+# Node / React
+src/frontend/node_modules/
+src/frontend/dist/
+npm-debug.log*
+
+# Donnees generees (le generateur est versionne, pas les gros fichiers)
+data/generated/
+data/*.json
+!data/samples/*.json
+
+# Divers
+.DS_Store
+*.log
+.idea/
+.vscode/
+target/
+dist/
